@@ -2,3 +2,9 @@ preview.png
 preview-mobile.png
 shot.py
 .DS_Store
+node_modules/
+function/dist/
+function/function.zip
+.env
+.env.local
+*.pem

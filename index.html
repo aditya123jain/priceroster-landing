@@ -149,7 +149,7 @@
         <h2>Join the early-access list</h2>
         <p class="sub">Tell us a little about your wholesale setup and we'll invite you as soon as there's room. You'll get no spam, and you can unsubscribe in one click.</p>
       </div>
-      <form class="wl" id="wl-form" action="FORMSPREE_ENDPOINT" method="POST" novalidate>
+      <form class="wl" id="wl-form" action="https://br-spring-king-aon8i3be-waitlist.compute.c-2.ap-southeast-1.aws.neon.tech/" method="POST" novalidate>
         <label>Work email
           <input type="email" name="email" required placeholder="you@yourstore.com" autocomplete="email">
         </label>
@@ -183,16 +183,15 @@
 </footer>
 
 <script>
-  // FORMSPREE_ENDPOINT — the only value to change when the Formspree form is ready.
-  // Replace the placeholder with the form URL, for example: "https://formspree.io/f/xxxxxxxx"
-  const FORMSPREE_ENDPOINT = "FORMSPREE_ENDPOINT";
+  // Waitlist backend: Neon Function. Posts are stored in the comments database on
+  // the alphapick-comments Neon project (table: waitlist).
+  const WAITLIST_ENDPOINT = "https://br-spring-king-aon8i3be-waitlist.compute.c-2.ap-southeast-1.aws.neon.tech/";
 
   (function () {
     var form = document.getElementById("wl-form");
     var ok = document.getElementById("wl-ok");
     var err = document.getElementById("wl-err");
-    var ready = /^https:\/\/formspree\.io\/f\/[A-Za-z0-9]+\/?$/.test(FORMSPREE_ENDPOINT);
-    if (ready) form.action = FORMSPREE_ENDPOINT;
+    form.action = WAITLIST_ENDPOINT;
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -205,21 +204,19 @@
         return;
       }
       this.email.style.borderColor = "";
-      if (!ready) {
-        err.textContent = "The waitlist is not accepting signups yet. Please check back shortly.";
-        err.style.display = "block";
-        return;
-      }
-      fetch(FORMSPREE_ENDPOINT, {
+      fetch(WAITLIST_ENDPOINT, {
         method: "POST",
         body: new FormData(form),
         headers: { Accept: "application/json" }
       }).then(function (res) {
+        if (res.status === 429) throw new Error("rate");
         if (!res.ok) throw new Error("submit failed");
         ok.style.display = "block";
         form.reset();
-      }).catch(function () {
-        err.textContent = "Something went wrong. Please try again.";
+      }).catch(function (errObj) {
+        err.textContent = errObj && errObj.message === "rate"
+          ? "Too many attempts. Please wait a few minutes and try again."
+          : "Something went wrong. Please try again.";
         err.style.display = "block";
       });
     });
